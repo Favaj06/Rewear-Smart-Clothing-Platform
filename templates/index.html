@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row align-items-center mb-5 mt-4">
+    <div class="col-md-6 text-center text-md-start">
+        <h1 class="display-4 fw-bold mb-3">Smarter Ways to <span class="text-gradient">Exchange</span> & <span class="text-gradient">Donate</span></h1>
+        <p class="lead text-muted mb-4">ReWear AI uses intelligent algorithms to match your unwanted clothes with people who need them and orphanages that are in high demand.</p>
+        <div class="d-flex gap-3 justify-content-center justify-content-md-start">
+            <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg shadow">Get Started <i class="fa-solid fa-arrow-right ms-2"></i></a>
+            <a href="{{ url_for('analytics') }}" class="btn btn-outline-secondary btn-lg glass-card text-dark">View Impact <i class="fa-solid fa-earth-americas ms-2"></i></a>
+        </div>
+    </div>
+    <div class="col-md-6 mt-5 mt-md-0 d-none d-md-block">
+        <div class="glass-card p-4 text-center rounded-4 border-0 position-relative" style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.1) 0%, rgba(16, 185, 129, 0.1) 100%);">
+            <i class="fa-solid fa-robot fa-5x text-primary mb-3"></i>
+            <h3 class="fw-bold">AI Powered Logistics</h3>
+            <p class="text-muted">Smart Orphanage Matching & Demand Prediction</p>
+            <div class="row mt-4">
+                <div class="col-6">
+                    <div class="p-3 bg-white rounded shadow-sm">
+                        <i class="fa-solid fa-truck-fast text-success fa-2x mb-2"></i>
+                        <h6>NGO Pickup</h6>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-3 bg-white rounded shadow-sm">
+                        <i class="fa-solid fa-rotate text-info fa-2x mb-2"></i>
+                        <h6>Smart Exchange</h6>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

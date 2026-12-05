@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="glass-card bg-dark text-white p-5 rounded-4 mb-5 text-center shadow" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);">
+    <h2 class="fw-bold mb-3"><i class="fa-solid fa-chart-line text-info me-2"></i> ML Analytics & Impact</h2>
+    <p class="lead mb-0 text-muted">A deep dive into our dataset, donation trends, and platform metrics.</p>
+</div>
+
+<!-- Overview Stats -->
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="glass-card text-center p-4 h-100 border-0 shadow-sm align-items-center d-flex flex-column justify-content-center">
+            <i class="fa-solid fa-earth-americas fa-3x text-success mb-3"></i>
+            <h4 class="fw-bold text-muted mb-1">CO2 Footprint Saved</h4>
+            <h1 class="display-4 fw-bold text-success" id="stat-co2">--</h1>
+            <p class="text-muted small">kilograms</p>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="glass-card p-4 h-100 border-0 shadow-sm">
+            <h5 class="fw-bold mb-4 text-center">Category Distribution (Platform Wide)</h5>
+            <div style="height: 300px; display:flex; justify-content:center;">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="glass-card p-4 h-100 border-0 shadow-sm">
+            <h5 class="fw-bold mb-4"><i class="fa-solid fa-brain text-primary me-2"></i> Predictive Insights</h5>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item bg-transparent px-0 py-3 border-bottom d-flex align-items-center">
+                    <i class="fa-solid fa-arrow-trend-up fa-2x text-warning me-3"></i>
+                    <div>
+                        <h6 class="fw-bold mb-1">Current Trending Category</h6>
+                        <span class="text-muted" id="stat-trending">Loading...</span>
+                    </div>
+                </li>
+                <li class="list-group-item bg-transparent px-0 py-3 border-bottom d-flex align-items-center">
+                    <i class="fa-solid fa-users fa-2x text-info me-3"></i>
+                    <div>
+                        <h6 class="fw-bold mb-1">Total Active Members</h6>
+                        <span class="text-muted" id="stat-users">Loading...</span>
+                    </div>
+                </li>
+                <li class="list-group-item bg-transparent px-0 py-3 d-flex align-items-center">
+                    <i class="fa-solid fa-box-open fa-2x text-danger me-3"></i>
+                    <div>
+                        <h6 class="fw-bold mb-1">High Need Orphanages Identified</h6>
+                        <span class="text-muted" id="stat-urgencies">Loading...</span>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="glass-card p-4 h-100 border-0 shadow-sm">
+            <h5 class="fw-bold mb-4 text-center">Platform Activity Breakdown</h5>
+            <div style="height: 250px; display:flex; justify-content:center;">
+                <canvas id="activityChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function fetchAnalyticsData() {
+        fetch('/api/stats')
+            .then(res => res.json())
+            .then(data => {
+                // Populate Text Stats
+                document.getElementById('stat-co2').textContent = data.co2_saved_kg;
+                document.getElementById('stat-trending').textContent = data.trending_category;
+                document.getElementById('stat-users').textContent = data.total_users;
+                document.getElementById('stat-urgencies').textContent = data.high_need_orphanages.length;
+                
+                // --- Chart 1: Category Distribution (Bar) ---
+                const catLabels = Object.keys(data.category_counts);
+                const catData = Object.values(data.category_counts);
+                
+                if (window.catChart) {
+                    window.catChart.data.labels = catLabels;
+                    window.catChart.data.datasets[0].data = catData;
+                    window.catChart.update();
+                } else {
+                    const catCtx = document.getElementById('categoryChart').getContext('2d');
+                    window.catChart = new Chart(catCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: catLabels,
+                            datasets: [{
+                                label: 'Items Uploaded',
+                                data: catData,
+                                backgroundColor: 'rgba(79, 70, 229, 0.6)',
+                                borderColor: 'rgba(79, 70, 229, 1)',
+                                borderWidth: 1,
+                                borderRadius: 5
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false }
+                            }
+                        }
+                    });
+                }
+                
+                // --- Chart 2: Activity Breakdown (Doughnut) ---
+                if (window.actChart) {
+                    window.actChart.data.datasets[0].data = [data.total_donations, data.total_exchanges];
+                    window.actChart.update();
+                } else {
+                    const actCtx = document.getElementById('activityChart').getContext('2d');
+                    window.actChart = new Chart(actCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Donations', 'Exchanges'],
+                            datasets: [{
+                                data: [data.total_donations, data.total_exchanges],
+                                backgroundColor: [
+                                    'rgba(16, 185, 129, 0.7)', // Success green
+                                    'rgba(56, 189, 248, 0.7)'  // Info blue
+                                ],
+                                borderWidth: 0,
+                                hoverOffset: 4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { position: 'bottom' }
+                            }
+                        }
+                    });
+                }
+            })
+            .catch(err => console.error(err));
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        fetchAnalyticsData();
+        setInterval(fetchAnalyticsData, 5000);
+    });
+</script>
+{% endblock %}

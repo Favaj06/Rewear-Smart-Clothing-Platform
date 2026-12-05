@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="glass-card p-5 rounded-4 shadow">
+            <div class="text-center mb-4">
+                <i class="fa-solid fa-cloud-arrow-up fa-3x text-primary mb-3"></i>
+                <h3 class="fw-bold">Upload an Item</h3>
+                <p class="text-muted">Give your unused clothes a second life through Exchange or Donation.</p>
+            </div>
+            
+            <form method="POST" action="/upload" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label class="form-label text-muted fw-bold small">Purpose</label>
+                    <div class="d-flex gap-3">
+                        <div class="form-check form-check-inline p-3 border rounded text-center" style="flex:1;">
+                            <input class="form-check-input" type="radio" name="purpose" id="purposeExchange" value="exchange" checked>
+                            <label class="form-check-label ms-1" for="purposeExchange"><i class="fa-solid fa-retweet text-primary"></i> Exchange</label>
+                        </div>
+                        <div class="form-check form-check-inline p-3 border rounded text-center m-0" style="flex:1;">
+                            <input class="form-check-input" type="radio" name="purpose" id="purposeDonate" value="donate">
+                            <label class="form-check-label ms-1" for="purposeDonate"><i class="fa-solid fa-hand-holding-heart text-success"></i> Donate</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-muted fw-bold small">Category</label>
+                        <select name="category" class="form-select bg-light border-0" required>
+                            <option value="">Select...</option>
+                            <option value="Shirts">Shirts</option>
+                            <option value="Pants">Pants</option>
+                            <option value="Winter Wear">Winter Wear</option>
+                            <option value="Casual Wear">Casual Wear</option>
+                            <option value="Uniforms">Uniforms</option>
+                            <option value="Sports Wear">Sports Wear</option>
+                            <option value="Shoes">Shoes</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-muted fw-bold small">Size</label>
+                        <select name="size" class="form-select bg-light border-0" required>
+                            <option value="S">Small (S)</option>
+                            <option value="M">Medium (M)</option>
+                            <option value="L">Large (L)</option>
+                            <option value="XL">Extra Large (XL)</option>
+                            <option value="Universal">Universal / Not Applicable</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label text-muted fw-bold small">Condition</label>
+                    <select name="condition" class="form-select bg-light border-0" required>
+                        <option value="New">New (Unused)</option>
+                        <option value="Good">Good (Slightly Used)</option>
+                        <option value="Fair">Fair (Noticeable Wear)</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label text-muted fw-bold small">Description</label>
+                    <textarea name="description" class="form-control bg-light border-0" rows="3" placeholder="Brief details about the item..." required></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill shadow-sm" onclick="showLoading()">Upload & Save <i class="fa-solid fa-check ms-2"></i></button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

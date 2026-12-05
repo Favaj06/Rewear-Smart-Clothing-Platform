@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold">My Dashboard</h2>
+    <span class="badge bg-primary rounded-pill px-3 py-2"><i class="fa-solid fa-user-tag me-1"></i> AI Profile: <span id="user-cluster">Loading...</span></span>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-4 mb-5">
+    <div class="col-md-3">
+        <div class="glass-card p-4 text-center h-100 border-start border-4 border-primary">
+            <h6 class="text-muted text-uppercase fw-bold mb-2">Total Users</h6>
+            <h2 class="fw-bold mb-0" id="kpi-users">--</h2>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card p-4 text-center h-100 border-start border-4 border-success">
+            <h6 class="text-muted text-uppercase fw-bold mb-2">Exchanges</h6>
+            <h2 class="fw-bold mb-0" id="kpi-exchanges">--</h2>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card p-4 text-center h-100 border-start border-4 border-info">
+            <h6 class="text-muted text-uppercase fw-bold mb-2">Donations</h6>
+            <h2 class="fw-bold mb-0" id="kpi-donations">--</h2>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card p-4 text-center h-100 border-start border-4 border-warning">
+            <h6 class="text-muted text-uppercase fw-bold mb-2">CO2 Saved</h6>
+            <h2 class="fw-bold mb-0"><span id="kpi-co2">--</span> <small class="text-muted fs-6">kg</small></h2>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Smart Insights (AI) -->
+    <div class="col-md-6">
+        <div class="glass-card p-4 h-100">
+            <h5 class="fw-bold mb-4"><i class="fa-solid fa-lightbulb text-warning me-2"></i> Smart Insights</h5>
+            <div class="alert alert-info border-0 rounded-3 mb-3">
+                <i class="fa-solid fa-arrow-trend-up me-2"></i> <strong>Trending:</strong> <span id="trending-category">Loading...</span> are currently in high demand!
+            </div>
+            <div class="alert alert-danger border-0 rounded-3">
+                <i class="fa-solid fa-house-chimney-medical me-2"></i> <strong>Urgent Need:</strong>
+                <ul id="urgent-orphanages" class="mt-2 mb-0 px-3">
+                    <li>Loading...</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- NGO Pickup Tracking -->
+    <div class="col-md-6">
+        <div class="glass-card p-4 h-100">
+            <h5 class="fw-bold mb-4"><i class="fa-solid fa-truck-fast text-primary me-2"></i> Active NGO Pickups</h5>
+            <div id="donations-container">
+                <p class="text-muted">Loading your shipments...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function fetchDashboardData() {
+        // Fetch AI Stats
+        fetch('/api/stats')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('kpi-users').textContent = data.total_users;
+                document.getElementById('kpi-exchanges').textContent = data.total_exchanges;
+                document.getElementById('kpi-donations').textContent = data.total_donations;
+                document.getElementById('kpi-co2').textContent = data.co2_saved_kg;
+                document.getElementById('trending-category').textContent = data.trending_category;
+                
+                const ul = document.getElementById('urgent-orphanages');
+                ul.innerHTML = '';
+                data.high_need_orphanages.forEach(org => {
+                    ul.innerHTML += `<li>High demand at ${org}</li>`;
+                });
+                
+                // Assume user profile is "Frequent Donor" for demo purposes 
+                // in reality we would fetch the user object.
+                document.getElementById('user-cluster').textContent = "Frequent Donor";
+            })
+            .catch(err => console.error(err));
+            
+        // Fetch User Donations
+        fetch('/api/my_donations/{{ session.get("user_id", 1) }}')
+            .then(res => res.json())
+            .then(data => {
+                const container = document.getElementById('donations-container');
+                container.innerHTML = '';
+                if(data.length === 0){
+                    container.innerHTML = '<p class="text-muted">No active pickups.</p>';
+                    return;
+                }
+                data.slice(0, 3).forEach(d => {
+                    const statusClass = {
+                        "Requested": "bg-secondary",
+                        "Pickup Scheduled": "bg-info",
+                        "Picked Up": "bg-primary",
+                        "Delivered": "bg-success"
+                    }[d.status] || "bg-primary";
+                    
+                    container.innerHTML += `
+                        <div class="card border-0 bg-light mb-3 shadow-sm rounded-4">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h6 class="fw-bold mb-0">${d.item} <i class="fa-solid fa-arrow-right mx-1 text-muted"></i> ${d.orphanage}</h6>
+                                    <span class="badge ${statusClass} rounded-pill">${d.status}</span>
+                                </div>
+                                <ul class="timeline m-0">
+                                    <li class="${['Requested', 'Pickup Scheduled', 'Picked Up', 'Delivered'].indexOf(d.status) >= 0 ? 'active' : ''}">Requested</li>
+                                    <li class="${['Pickup Scheduled', 'Picked Up', 'Delivered'].indexOf(d.status) >= 1 ? 'active' : ''}">Pickup Scheduled</li>
+                                    <li class="${['Picked Up', 'Delivered'].indexOf(d.status) >= 2 ? 'active' : ''}">Picked Up</li>
+                                    <li class="${['Delivered'].indexOf(d.status) >= 3 ? 'active' : ''}">Delivered</li>
+                                </ul>
+                            </div>
+                        </div>
+                    `;
+                });
+            })
+            .catch(err => console.error(err));
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        fetchDashboardData();
+        setInterval(fetchDashboardData, 5000);
+    });
+</script>
+{% endblock %}

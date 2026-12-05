@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="glass-card bg-primary text-white p-5 rounded-4 mb-5 text-center shadow">
+    <h2 class="fw-bold mb-3"><i class="fa-solid fa-retweet me-2"></i> User-to-User Exchange</h2>
+    <p class="lead mb-0">Trade your pre-loved clothes with others. AI finds the best matches based on your uploads!</p>
+</div>
+
+<div class="row">
+    <!-- Left Column: AI Recommendations -->
+    <div class="col-lg-8 mb-4">
+        <h4 class="fw-bold mb-4"><i class="fa-solid fa-wand-magic-sparkles text-warning me-2"></i> AI Recommendations for You</h4>
+        
+        {% if recommendations %}
+            <div class="row g-4">
+                {% for item in recommendations %}
+                <div class="col-md-6">
+                    <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden">
+                        <div class="bg-light text-center p-4">
+                            <i class="fa-solid fa-shirt fa-4x text-muted opacity-50"></i>
+                        </div>
+                        <div class="card-body">
+                            <span class="badge bg-primary mb-2 rounded-pill">{{ item.category }} • Size {{ item.size }}</span>
+                            <h5 class="card-title fw-bold">{{ item.description }}</h5>
+                            <p class="text-muted small mb-3">Owner: User ID #{{ item.user_id }} | Condition: {{ item.condition }}</p>
+                            
+                            <form method="POST" action="{{ url_for('exchange.request_exchange') }}">
+                                <input type="hidden" name="target_item_id" value="{{ item.id }}">
+                                <div class="mb-3">
+                                    <label class="form-label small text-muted">Offer your item:</label>
+                                    <select name="my_item_id" class="form-select border-0 bg-light" required>
+                                        <option value="">Select an item to offer...</option>
+                                        {% for my_item in my_items %}
+                                        <option value="{{ my_item.id }}">{{ my_item.category }} - {{ my_item.description[:20] }}...</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-outline-primary w-100 rounded-pill">Request Exchange</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="alert alert-info border-0 rounded-4 p-4 text-center">
+                <i class="fa-solid fa-face-frown-open fa-3x mb-3 text-muted"></i>
+                <h5>No recommendations found right now.</h5>
+                <p class="mb-0">Please check back later or upload more items to exchange.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Right Column: My Uploads for Exchange -->
+    <div class="col-lg-4">
+        <div class="glass-card p-4 rounded-4 sticky-top" style="top: 100px;">
+            <h5 class="fw-bold mb-4"><i class="fa-regular fa-folder-open me-2 text-primary"></i> My Exchange Items</h5>
+            
+            {% if my_items %}
+                <ul class="list-group list-group-flush">
+                {% for my_item in my_items %}
+                    <li class="list-group-item bg-transparent px-0 py-3 border-bottom">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="fw-bold mb-1">{{ my_item.category }}</h6>
+                                <small class="text-muted">Size: {{ my_item.size }} • {{ my_item.condition }}</small>
+                            </div>
+                            <span class="badge bg-success rounded-pill">Available</span>
+                        </div>
+                    </li>
+                {% endfor %}
+                </ul>
+                <div class="mt-4 text-center">
+                    <a href="{{ url_for('upload') }}" class="btn btn-primary rounded-pill w-100"><i class="fa-solid fa-plus me-1"></i> Upload More</a>
+                </div>
+            {% else %}
+                <p class="text-muted text-center mb-4">You have no items available for exchange.</p>
+                <div class="text-center">
+                    <a href="{{ url_for('upload') }}" class="btn btn-primary rounded-pill w-100"><i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload Item</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

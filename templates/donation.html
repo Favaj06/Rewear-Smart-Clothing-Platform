@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="glass-card p-5 rounded-4 mb-5 text-center shadow border-top border-4 border-success" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(255, 255, 255, 0.8) 100%);">
+    <h2 class="fw-bold mb-3 text-success"><i class="fa-solid fa-hand-holding-heart me-2"></i> Donate to Orphanages</h2>
+    <p class="lead mb-0 text-muted">NGO Pickups directly from your doorstep to those in need.</p>
+</div>
+
+<div class="row">
+    <!-- Donation Form -->
+    <div class="col-lg-5 mb-4">
+        <div class="glass-card p-4 rounded-4 shadow-sm h-100 border-0">
+            <h5 class="fw-bold mb-4"><i class="fa-solid fa-box-open text-primary me-2"></i> Make a Donation</h5>
+            
+            {% if my_items %}
+            <form method="POST" action="{{ url_for('donation.make_donation') }}">
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-muted small text-uppercase">1. Select Item to Donate</label>
+                    <select name="item_id" id="donate-item-select" class="form-select form-select-lg bg-light border-0" required onchange="getAIRecommendation()">
+                        <option value="">Choose an item...</option>
+                        {% for my_item in my_items %}
+                        <option value="{{ my_item.id }}" data-category="{{ my_item.category }}">{{ my_item.category }} - {{ my_item.description[:30] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- AI Recommendation Box (Hidden by default) -->
+                <div id="ai-recommendation-box" class="alert alert-success border-0 rounded-3 shadow-sm d-none mb-4">
+                    <h6 class="fw-bold mb-2"><i class="fa-solid fa-wand-magic-sparkles me-1"></i> AI Suggestion</h6>
+                    <p class="mb-0 small" id="ai-recommendation-text"></p>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-muted small text-uppercase">2. Select Orphanage</label>
+                    <select name="orphanage_id" id="orphanage-select" class="form-select form-select-lg bg-light border-0" required>
+                        <option value="">Choose a destination...</option>
+                        {% for org in orphanages %}
+                        <option value="{{ org.id }}">{{ org.name }} ({{ org.urgency_level }} Need)</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn btn-success btn-lg w-100 rounded-pill shadow-sm mt-2" onclick="showLoading()">Schedule Free NGO Pickup <i class="fa-solid fa-truck-fast ms-2"></i></button>
+            </form>
+            {% else %}
+            <div class="text-center py-5">
+                <p class="text-muted mb-4">You don't have any items assigned for donation.</p>
+                <a href="{{ url_for('upload') }}" class="btn btn-primary rounded-pill"><i class="fa-solid fa-cloud-arrow-up me-2"></i> Upload Item to Donate</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Partner Orphanages List -->
+    <div class="col-lg-7">
+        <h5 class="fw-bold mb-4"><i class="fa-solid fa-building-circle-check text-info me-2"></i> Coimbatore Partner Orphanages</h5>
+        <div class="row g-3">
+            {% for org in orphanages %}
+            <div class="col-md-6">
+                <div class="card h-100 border-0 shadow-sm rounded-4 hover-shadow transition">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="fw-bold mb-0 text-primary">{{ org.name }}</h6>
+                            {% if org.urgency_level == 'High' %}
+                            <span class="badge bg-danger rounded-pill px-2 py-1"><i class="fa-solid fa-bell me-1"></i>High Need</span>
+                            {% elif org.urgency_level == 'Medium' %}
+                            <span class="badge bg-warning text-dark rounded-pill px-2 py-1">Medium Need</span>
+                            {% else %}
+                            <span class="badge bg-info rounded-pill px-2 py-1">Low Need</span>
+                            {% endif %}
+                        </div>
+                        <p class="small text-muted mb-3"><i class="fa-solid fa-map-pin me-1"></i> {{ org.location }}</p>
+                        
+                        <div class="bg-light p-2 rounded-3 small">
+                            <strong class="text-muted d-block mb-1">Required Items:</strong>
+                            {{ org.required_items }}
+                        </div>
+                        <div class="mt-3 text-end small text-muted">
+                            <i class="fa-solid fa-users me-1"></i> {{ org.children_count }} children
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function getAIRecommendation() {
+        const select = document.getElementById('donate-item-select');
+        const selectedOption = select.options[select.selectedIndex];
+        const category = selectedOption.getAttribute('data-category');
+        
+        if(!category) {
+            document.getElementById('ai-recommendation-box').classList.add('d-none');
+            return;
+        }
+        
+        fetch('/api/orphanage_recommend?category=' + encodeURIComponent(category))
+            .then(res => res.json())
+            .then(data => {
+                if(data.id) {
+                    document.getElementById('ai-recommendation-box').classList.remove('d-none');
+                    document.getElementById('ai-recommendation-text').innerHTML = 
+                        `<strong>${data.name}</strong> urgently needs ${category} (Urgency: ${data.urgency_level}). We recommend donating here.`;
+                        
+                    // Optional: Autoselect it in the dropdown to be helpful
+                    const orgSelect = document.getElementById('orphanage-select');
+                    orgSelect.value = data.id;
+                    orgSelect.classList.add('border', 'border-success', 'border-2');
+                    setTimeout(() => orgSelect.classList.remove('border', 'border-success', 'border-2'), 2000);
+                }
+            })
+            .catch(err => console.error(err));
+    }
+</script>
+<style>
+    .hover-shadow:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+    }
+</style>
+{% endblock %}
